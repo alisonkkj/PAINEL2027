@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# PAINEL 2027 • ALISONKKJJ YT
-# BANWHATS PRO - ELITE EDITION V5.5
+# PAINEL 2027 • ALISONKKJ YT
+# BAN PRO - EDITION 2027
 # Autor: ALISONKKJJ YT (@alisonkkj)
 # ==============================================================================
 
 set -o nounset
 set -o pipefail
 
-# --- PALETA DE CORES ANSI ---
+
 readonly AZUL='\033[1;34m'
 readonly CIANO='\033[1;36m'
 readonly VERDE='\033[1;32m'
@@ -21,22 +21,22 @@ readonly CINZA='\033[1;90m'
 readonly NEGRITO='\033[1m'
 readonly RESET='\033[0m'
 
-# --- CAMINHOS E CONSTANTES ---
+
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly CONFIG_DIR="${SCRIPT_DIR}/config"
+readonly CONFIG_DIR="${SCRIPT_DIR}/../config"
 readonly ARQ_CONFIG="${CONFIG_DIR}/clientes.json"
-readonly LOG_FILE="${SCRIPT_DIR}/historico_execucao.log"
+readonly LOG_FILE="${SCRIPT_DIR}/../historico_execucao.log"
 readonly YOUTUBE_URL="https://www.youtube.com/@alisonkkj"
 readonly LARGURA=64
 
-# --- ESTADO DA SESSÃO ---
+
 PLANO_NOME=""
 PRAZO_PLANO=""
 MSG_BAN=""
 VALOR_PLANO=""
 CHAVE_ATIVA=""
 
-# --- TRATAMENTO DE INTERRUPÇÃO (CTRL+C / EXIT) ---
+
 encerrar_limpo() {
     printf "${RESET}\n"
     echo -e "${VERMELHO}[!] Sessão interrompida. A fechar o painel com segurança...${RESET}"
@@ -45,7 +45,7 @@ encerrar_limpo() {
 
 trap encerrar_limpo INT TERM
 
-# --- ELEMENTOS VISUAIS ---
+
 linha_topo() {
     echo -e "${CIANO}╔══════════════════════════════════════════════════════════════╗${RESET}"
 }
@@ -67,18 +67,33 @@ pausa() {
     read -r -p "$(echo -e "${AMARELO}Prima [ENTER] para voltar ao menu principal...${RESET}")"
 }
 
-# --- INICIALIZAÇÃO E CONFIGURAÇÃO ---
+
 garantir_estrutura() {
     mkdir -p "$CONFIG_DIR"
 
     if [[ ! -f "$ARQ_CONFIG" ]]; then
         cat > "$ARQ_CONFIG" <<'EOF'
 {
-  "ELITE-2027-VIP": {
-    "nome": "Elite 2027",
-    "tempo": "Até 24h",
-    "mensagem_ban": "Solicitação processada na fila prioritária",
-    "valor": "R$ 49,90"
+  "FLASH-8585-VIP": {
+    "nome": "VIP FLASH (R$ 85,00)",
+    "valor": "85.00",
+    "tempo": "Imediato",
+    "status": "Ativo",
+    "mensagem_ban": "Processo imediato em execução. Alvo na fila prioritária."
+  },
+  "EXPRESS-6060-VIP": {
+    "nome": "VIP EXPRESS (R$ 60,00)",
+    "valor": "60.00",
+    "tempo": "5 horas",
+    "status": "Ativo",
+    "mensagem_ban": "Alvo agendado para banimento em até 5 horas."
+  },
+  "STANDARD-3535-VIP": {
+    "nome": "VIP STANDARD (R$ 35,00)",
+    "valor": "35.00",
+    "tempo": "24 horas",
+    "status": "Ativo",
+    "mensagem_ban": "Alvo agendado para banimento em até 24 horas."
   }
 }
 EOF
@@ -92,7 +107,7 @@ verificar_ambiente() {
     fi
 }
 
-# --- TELA DE ARRANQUE ---
+
 tela_boot() {
     clear
     linha_topo
@@ -105,7 +120,7 @@ tela_boot() {
         "${CIANO}[INIT]${RESET}|A carregar módulos principais e variáveis de ambiente..."
         "${AZUL}[NET]${RESET}|A verificar conectividade e disponibilidade de gateways..."
         "${VERDE}[PROXY]${RESET}|A sincronizar rotas e nós de telemetria..."
-        "${AMARELO}[AUTH]${RESET}|A carregar base local de licenças (${ARQ_CONFIG})..."
+        "${AMARELO}[AUTH]${RESET}|A carregar base local de licenças..."
         "${VERDE}[READY]${RESET}|Sistema operacional pronto para autenticação."
     )
 
@@ -118,7 +133,7 @@ tela_boot() {
     sleep 0.7
 }
 
-# --- AUTENTICAÇÃO DE LICENÇA ---
+
 autenticar_cliente() {
     verificar_ambiente
     garantir_estrutura
@@ -156,6 +171,11 @@ try:
 
     if isinstance(dados, dict) and chave in dados and isinstance(dados[chave], dict):
         registo = dados[chave]
+        status_plano = str(registo.get("status", "Ativo")).strip().lower()
+        if status_plano != "ativo":
+            print("INATIVO")
+            sys.exit(0)
+
         nome = str(registo.get("nome", "Standard")).replace("|", "/")
         tempo = str(registo.get("tempo", "Imediato")).replace("|", "/")
         msg_ban = str(registo.get("mensagem_ban", "Registado")).replace("|", "/")
@@ -172,6 +192,12 @@ PYEOF
     local status
     IFS='|' read -r status PLANO_NOME PRAZO_PLANO MSG_BAN VALOR_PLANO <<< "$resultado"
 
+    if [[ "$status" == "INATIVO" ]]; then
+        echo -e "\n${AMARELO}[!] Esta chave está com status INATIVO no sistema.${RESET}"
+        sleep 2.2
+        exit 1
+    fi
+
     if [[ "$status" != "OK" ]]; then
         echo -e "\n${VERMELHO}[X] Licença inválida ou inexistente em 'config/clientes.json'.${RESET}"
         sleep 2.2
@@ -186,7 +212,7 @@ PYEOF
     sleep 1.6
 }
 
-# --- REGISTO DE AUDITORIA / LOGS ---
+
 registar_log() {
     local operacao="$1"
     local alvo="$2"
@@ -195,11 +221,11 @@ registar_log() {
     timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
 
     mkdir -p "$(dirname "$LOG_FILE")"
-    printf "[%s] | Estado: %-10s | Plano: %-15s | Operação: %-20s | Alvo: %s\n" \
+    printf "[%s] | Estado: %-10s | Plano: %-24s | Operação: %-20s | Alvo: %s\n" \
         "$timestamp" "$estado" "$PLANO_NOME" "$operacao" "$alvo" >> "$LOG_FILE"
 }
 
-# --- CABEÇALHO PRINCIPAL ---
+
 mostrar_cabecalho() {
     clear
     echo -e "${CIANO}  ____   _    ___ _   _ _____ _       ____   ___ ____ _____ ${RESET}"
@@ -214,7 +240,7 @@ mostrar_cabecalho() {
     echo
 }
 
-# --- VALIDADORES DE ENTRADA ---
+
 ler_numero_alvo() {
     local instrucao="$1"
     while true; do
@@ -239,7 +265,7 @@ ler_usuario_instagram() {
     done
 }
 
-# --- SIMULAÇÃO DE REDE E PROGRESSO ---
+
 gerar_ip() {
     local o1 o2 o3 o4
     if command -v shuf &>/dev/null; then
@@ -271,16 +297,26 @@ simular_conexao() {
 }
 
 barra_progresso() {
-    local segundos="${1:-12}"
+    local passos="${1:-80}"
+    local intervalo="${2:-0.12}"
     local largura_barra=26
     local caracteres='-\|/'
-    local atual=0
+    local i=0
 
-    while (( atual < segundos )); do
-        ((atual++))
-        local pct=$(( (atual * 100) / segundos ))
+    while (( i < passos )); do
+        ((i++))
+        local pct=$(( (i * 100) / passos ))
         local preenchidos=$(( (pct * largura_barra) / 100 ))
         local vazios=$(( largura_barra - preenchidos ))
+
+        local etapa="Inicializando..."
+        if (( pct < 35 )); then
+            etapa="Validando rota e sessão..."
+        elif (( pct < 75 )); then
+            etapa="Sincronizando payload..."
+        else
+            etapa="Finalizando confirmação..."
+        fi
 
         local cheio=""
         local vazio=""
@@ -291,24 +327,25 @@ barra_progresso() {
             vazio="$(printf '%*s' "$vazios" '' | tr ' ' '-')"
         fi
 
-        local simbolo="${caracteres:$(( (atual - 1) % 4 )):1}"
-        printf "\r${AMARELO}[+] A processar [%s%s] %3d%% %s${RESET}" "$cheio" "$vazio" "$pct" "$simbolo"
-        sleep 1
+        local simbolo="${caracteres:$(( (i - 1) % 4 )):1}"
+        printf "\r${AMARELO}[%s]${RESET} [%s%s] ${BRANCO}%3d%%${RESET} %s   " \
+            "$etapa" "$cheio" "$vazio" "$pct" "$simbolo"
+        sleep "$intervalo"
     done
 
     local cheio_final
     cheio_final="$(printf '%*s' "$largura_barra" '' | tr ' ' '#')"
-    printf "\r${VERDE}[✔] Concluído   [%s] 100%%  ${RESET}\n\n" "$cheio_final"
+    printf "\r${VERDE}[✔] Concluído [%s] 100%%                                        ${RESET}\n\n" "$cheio_final"
 }
 
-# --- MÓDULOS DE OPERAÇÃO ---
+
 op_banir_whatsapp() {
     clear
     echo -e "${VERMELHO}${NEGRITO}[01] BANIR NÚMERO • WHATSAPP${RESET}"
     separador
     ler_numero_alvo "Número alvo com DDI+DDD"
     simular_conexao "$numero"
-    barra_progresso 12
+    barra_progresso 80 0.12
     registar_log "BAN_WHATSAPP" "$numero" "REGISTADO"
 
     echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
@@ -323,7 +360,7 @@ op_blindar_whatsapp() {
     separador
     ler_numero_alvo "Número para blindagem com DDI+DDD"
     simular_conexao "$numero"
-    barra_progresso 12
+    barra_progresso 80 0.12
     registar_log "BLINDAGEM_WHATSAPP" "$numero" "ATIVO"
 
     echo -e "${VERDE}✔ Perfil de proteção aplicado com sucesso!${RESET}"
@@ -338,7 +375,7 @@ op_desbanir_whatsapp() {
     separador
     ler_numero_alvo "Número para recuperação com DDI+DDD"
     simular_conexao "$numero"
-    barra_progresso 12
+    barra_progresso 80 0.12
     registar_log "DESBAN_WHATSAPP" "$numero" "SUBMETIDO"
 
     echo -e "${VERDE}✔ Pedido de análise registado com sucesso!${RESET}"
@@ -353,7 +390,7 @@ op_banir_instagram() {
     separador
     ler_usuario_instagram
     simular_conexao "@${usuario}"
-    barra_progresso 12
+    barra_progresso 80 0.12
     registar_log "BAN_INSTAGRAM" "@${usuario}" "REGISTADO"
 
     echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
@@ -395,7 +432,7 @@ op_abrir_youtube() {
     sleep 1.2
 }
 
-# --- LOOP PRINCIPAL ---
+
 main() {
     autenticar_cliente
 
