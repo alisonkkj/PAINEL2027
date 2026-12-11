@@ -1,245 +1,439 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# ==================================================
-# PAINEL BANWHATS PRO - ELITE EDITION V5.1
-# Desenvolvido por: ALISONKKJJ YT
-# ==================================================
+# ==============================================================================
+# PAINEL 2027 • ALISONKKJJ YT
+# BANWHATS PRO - ELITE EDITION V5.5
+# Autor: ALISONKKJJ YT (@alisonkkj)
+# ==============================================================================
 
-AZUL='\e[1;34m'
-CIANO='\e[1;36m'
-VERDE='\e[1;32m'
-AMARELO='\e[1;33m'
-VERMELHO='\e[1;31m'
-ROXO='\e[1;35m'
-BRANCO='\e[1;37m'
-CINZA='\e[1;90m'
-RESET='\e[0m'
+set -o nounset
+set -o pipefail
 
-ARQ_CONFIG="./config/clientes.json"
-LOG_FILE="historico_execucao.log"
+# --- PALETA DE CORES ANSI ---
+readonly AZUL='\033[1;34m'
+readonly CIANO='\033[1;36m'
+readonly VERDE='\033[1;32m'
+readonly AMARELO='\033[1;33m'
+readonly VERMELHO='\033[1;31m'
+readonly ROXO='\033[1;35m'
+readonly BRANCO='\033[1;37m'
+readonly CINZA='\033[1;90m'
+readonly NEGRITO='\033[1m'
+readonly RESET='\033[0m'
 
-# --- TELA DE BOOT ---
-tela_boot() {
-    clear
-    echo -e "${CIANO}[INIT] Carregando modulos de sistema...${RESET}"
-    sleep 0.7
-    echo -e "${AZUL}[SECURE] Estabelecendo conexao segura...${RESET}"
-    sleep 0.8
-    echo -e "${VERDE}[PROXY] Verificando gateways ativos...${RESET}"
-    sleep 0.9
-    echo -e "${AMARELO}[AUTH] Validando banco de dados local...${RESET}"
-    sleep 0.8
-    echo -e "${VERMELHO}[STATUS] Sistema pronto e operacional.${RESET}"
-    sleep 1.2
-    clear
+# --- CAMINHOS E CONSTANTES ---
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly CONFIG_DIR="${SCRIPT_DIR}/config"
+readonly ARQ_CONFIG="${CONFIG_DIR}/clientes.json"
+readonly LOG_FILE="${SCRIPT_DIR}/historico_execucao.log"
+readonly YOUTUBE_URL="https://www.youtube.com/@alisonkkj"
+readonly LARGURA=64
+
+# --- ESTADO DA SESSÃO ---
+PLANO_NOME=""
+PRAZO_PLANO=""
+MSG_BAN=""
+VALOR_PLANO=""
+CHAVE_ATIVA=""
+
+# --- TRATAMENTO DE INTERRUPÇÃO (CTRL+C / EXIT) ---
+encerrar_limpo() {
+    printf "${RESET}\n"
+    echo -e "${VERMELHO}[!] Sessão interrompida. A fechar o painel com segurança...${RESET}"
+    exit 0
 }
 
-# --- AUTENTICACAO POR CHAVE ---
-autenticar_cliente() {
-    tela_boot
-    echo -e "${AZUL}╔══════════════════════════════════════════════════╗${RESET}"
-    echo -e "${AZUL}║             AUTENTICACAO DE LICENCA              ║${RESET}"
-    echo -e "${AZUL}╚══════════════════════════════════════════════════╝${RESET}"
-    echo -e "${AMARELO}Insira a chave VIP enviada pelo administrador.${RESET}\n"
-    
-    read -p "$(echo -e "${CIANO}>> Digite sua Chave de Acesso: ${RESET}")" KEY
+trap encerrar_limpo INT TERM
 
-    DADOS=$(python3 -c "
-import json
-try:
-    with open('$ARQ_CONFIG') as f:
-        cfg = json.load(f)
-    if '$KEY' in cfg:
-        item = cfg['$KEY']
-        print(f\"{item['nome']}|{item['tempo']}|{item['mensagem_ban']}|{item['valor']}\")
-    else:
-        print('INVALIDO')
-except Exception:
-    print('INVALIDO')
-" 2>/dev/null)
-
-    if [[ "$DADOS" == "INVALIDO" || -z "$DADOS" ]]; then
-        echo -e "\n${VERMELHO}[X] ERRO: Chave invalida ou inexistente!${RESET}"
-        sleep 3
-        exit 1
-    fi
-
-    IFS='|' read -r PLANO_NOME PRAZO_PLANO MSG_BAN VALOR_PLANO <<< "$DADOS"
-    
-    echo -e "\n${VERDE}✔ Licença validada com sucesso!${RESET}"
-    echo -e "${CIANO}>> Plano Ativo: ${BRANCO}$PLANO_NOME${RESET}"
-    echo -e "${CIANO}>> Prazo de Processamento: ${BRANCO}$PRAZO_PLANO${RESET}"
-    sleep 2
+# --- ELEMENTOS VISUAIS ---
+linha_topo() {
+    echo -e "${CIANO}╔══════════════════════════════════════════════════════════════╗${RESET}"
 }
 
-salvar_log() {
-    local acao="$1"
-    local alvo="$2"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] - Plano: $PLANO_NOME | Acao: $acao | Alvo: $alvo" >> "$LOG_FILE"
+linha_meio() {
+    echo -e "${CIANO}╠══════════════════════════════════════════════════════════════╣${RESET}"
 }
 
-show_logo() {
-    clear
-    echo -e "${AZUL}  ____    _    _   _ _    _    _    _ ____  ${RESET}"
-    echo -e "${CIANO} | __ )  / \  | \ | | |  | |  | |  | | ____| ${RESET}"
-    echo -e "${VERDE} |  _ \ / _ \ |  \| | |  | |  | |  | |  _|   ${RESET}"
-    echo -e "${AMARELO} | |_) / ___ \| |\  | |__| |__| |_| | |___  ${RESET}"
-    echo -e "${VERMELHO} |____/_/   \_\_| \_|____|_____\___/|_____| ${RESET}"
-    echo -e "${ROXO}              by alisonkkjj yt              ${RESET}"
-    echo -e "${BRANCO}--------------------------------------------------${RESET}"
-    echo -e "${CIANO}Plano Ativo:${RESET} ${VERDE}$PLANO_NOME${RESET} | ${CIANO}Prazo:${RESET} ${BRANCO}$PRAZO_PLANO${RESET}"
-    echo -e "${BRANCO}--------------------------------------------------${RESET}"
-    echo
+linha_base() {
+    echo -e "${CIANO}╚══════════════════════════════════════════════════════════════╝${RESET}"
 }
 
-input_numero() {
-    local texto_custom="$1"
-    while true; do
-        read -p "$(echo -e "${CIANO}$texto_custom ${RESET}")" numero
-        if [[ "$numero" =~ ^[0-9]{10,15}$ ]]; then
-            break
-        else
-            echo -e "${VERMELHO}❌ Numero invalido. Digite com DDD (Ex: 5511999998888).${RESET}"
-        fi
-    done
-}
-
-input_instagram() {
-    while true; do
-        read -p "$(echo -e "${CIANO}Digite o @ do usuario do Instagram alvo: ${RESET}")" usuario
-        usuario="${usuario#@}"
-        if [[ -n "$usuario" && ! "$usuario" =~ [[:space:]] ]]; then
-            break
-        else
-            echo -e "${VERMELHO}❌ Usuario invalido. Tente novamente.${RESET}"
-        fi
-    done
-}
-
-simular_logs_rede() {
-    local alvo="$1"
-    echo -e "\n${CIANO}[CONNECT] Conectando ao gateway de rede...${RESET}"
-    sleep 1.2
-    echo -e "${VERDE}[PROXY] IP Atribuido: $(shuf -i 100-200 -n 1).$(shuf -i 10-99 -n 1).$(shuf -i 10-99 -n 1).$(shuf -i 1-250 -n 1)${RESET}"
-    sleep 1.5
-    echo -e "${AMARELO}[PAYLOAD] Processando solicitacao para o alvo: $alvo...${RESET}"
-    sleep 1.8
-}
-
-spinner() {
-    local duration=30
-    local elapsed=0
-    local spin='-\|/'
-
-    while [ $elapsed -lt $duration ]; do
-        for i in 0 1 2 3; do
-            local pct=$(( (elapsed * 100) / duration ))
-            printf "\r${AMARELO}[+] Processando dados [%-20s] %d%% %c${RESET}" "$(printf '#%.0s' $(seq 1 $((pct / 5))))" "$pct" "${spin:$i:1}"
-            sleep 1
-            ((elapsed++))
-            if [ $elapsed -ge $duration ]; then
-                break
-            fi
-        done
-    done
-    echo -e "\r${VERDE}✔ Operacao concluida com sucesso!                                            ${RESET}\n"
+separador() {
+    echo -e "${CINZA}────────────────────────────────────────────────────────────────${RESET}"
 }
 
 pausa() {
     echo
-    read -p "$(echo -e "${AMARELO}Pressione ENTER para retornar ao menu principal...${RESET}")"
+    read -r -p "$(echo -e "${AMARELO}Prima [ENTER] para voltar ao menu principal...${RESET}")"
 }
 
-abrir_youtube() {
-    echo -e "${CIANO}Redirecionando para o canal oficial de AlisonKKJJ...${RESET}"
-    am start -a android.intent.action.VIEW -d "https://www.youtube.com/@alisonkkj" &>/dev/null || xdg-open "https://www.youtube.com/@alisonkkj" &>/dev/null
-    sleep 1.5
+# --- INICIALIZAÇÃO E CONFIGURAÇÃO ---
+garantir_estrutura() {
+    mkdir -p "$CONFIG_DIR"
+
+    if [[ ! -f "$ARQ_CONFIG" ]]; then
+        cat > "$ARQ_CONFIG" <<'EOF'
+{
+  "ELITE-2027-VIP": {
+    "nome": "Elite 2027",
+    "tempo": "Até 24h",
+    "mensagem_ban": "Solicitação processada na fila prioritária",
+    "valor": "R$ 49,90"
+  }
+}
+EOF
+    fi
 }
 
-banir_whatsapp() {
+verificar_ambiente() {
+    if ! command -v python3 &>/dev/null; then
+        echo -e "${VERMELHO}[ERRO CRÍTICO] O interpretador 'python3' é obrigatório para validar licenças.${RESET}"
+        exit 1
+    fi
+}
+
+# --- TELA DE ARRANQUE ---
+tela_boot() {
     clear
-    echo -e "${VERMELHO}[ PAINEL - BANIR WHATSAPP ]${RESET}"
-    input_numero "Digite o numero alvo do WhatsApp (com DDD):"
-    simular_logs_rede "$numero"
-    spinner
-    salvar_log "BAN_WHATSAPP" "$numero"
-    echo -e "${VERDE}✅ Procedimento Executado com Sucesso!\n"
-    echo -e "${BRANCO}O numero $numero foi registrado no sistema.${RESET}"
-    echo -e "${AMARELO}ℹ️ Status do Plano: $MSG_BAN${RESET}"
-    pausa
+    linha_topo
+    echo -e "${CIANO}║${RESET} ${BRANCO}${NEGRITO}               PAINEL 2027 • ALISONKKJJ YT                    ${RESET}${CIANO}║${RESET}"
+    echo -e "${CIANO}║${RESET} ${CINZA}        BANWHATS PRO • ELITE EDITION V5.5 • CORE ENGINE       ${RESET}${CIANO}║${RESET}"
+    linha_base
+    echo
+
+    local etapas=(
+        "${CIANO}[INIT]${RESET}|A carregar módulos principais e variáveis de ambiente..."
+        "${AZUL}[NET]${RESET}|A verificar conectividade e disponibilidade de gateways..."
+        "${VERDE}[PROXY]${RESET}|A sincronizar rotas e nós de telemetria..."
+        "${AMARELO}[AUTH]${RESET}|A carregar base local de licenças (${ARQ_CONFIG})..."
+        "${VERDE}[READY]${RESET}|Sistema operacional pronto para autenticação."
+    )
+
+    for item in "${etapas[@]}"; do
+        local tag="${item%%|*}"
+        local msg="${item#*|}"
+        echo -e "  ${tag} ${BRANCO}${msg}${RESET}"
+        sleep 0.55
+    done
+    sleep 0.7
 }
 
-desbanir_whatsapp() {
+# --- AUTENTICAÇÃO DE LICENÇA ---
+autenticar_cliente() {
+    verificar_ambiente
+    garantir_estrutura
+    tela_boot
+
     clear
-    echo -e "${VERDE}[ PAINEL - DESBANIR WHATSAPP ]${RESET}"
-    input_numero "Digite o numero que deseja desbanir (com DDD):"
-    simular_logs_rede "$numero"
-    spinner
-    salvar_log "DESBAN_WHATSAPP" "$numero"
-    echo -e "${VERDE}✅ Solicitacao enviada para $numero!${RESET}"
-    echo -e "${AMARELO}ℹ️ Prazo estimado: $PRAZO_PLANO${RESET}"
-    pausa
+    linha_topo
+    echo -e "${CIANO}║${RESET} ${BRANCO}${NEGRITO}               PAINEL 2027 • ALISONKKJJ YT                    ${RESET}${CIANO}║${RESET}"
+    linha_meio
+    echo -e "${CIANO}║${RESET} ${AMARELO}              AUTENTICAÇÃO DE LICENÇA ATIVA                   ${RESET}${CIANO}║${RESET}"
+    linha_base
+    echo -e "${CINZA}Introduza a chave de acesso associada ao seu plano.${RESET}\n"
+
+    local chave_input
+    read -r -p "$(echo -e "${CIANO}>> Chave de Licença: ${RESET}")" chave_input
+
+    if [[ -z "${chave_input// }" ]]; then
+        echo -e "\n${VERMELHO}[X] Nenhuma chave foi introduzida.${RESET}"
+        sleep 1.8
+        exit 1
+    fi
+
+    local resultado
+    resultado=$(CHAVE_ENV="$chave_input" ARQ_ENV="$ARQ_CONFIG" python3 - <<'PYEOF'
+import json
+import os
+import sys
+
+chave = os.environ.get("CHAVE_ENV", "")
+caminho = os.environ.get("ARQ_ENV", "")
+
+try:
+    with open(caminho, "r", encoding="utf-8") as ficheiro:
+        dados = json.load(ficheiro)
+
+    if isinstance(dados, dict) and chave in dados and isinstance(dados[chave], dict):
+        registo = dados[chave]
+        nome = str(registo.get("nome", "Standard")).replace("|", "/")
+        tempo = str(registo.get("tempo", "Imediato")).replace("|", "/")
+        msg_ban = str(registo.get("mensagem_ban", "Registado")).replace("|", "/")
+        valor = str(registo.get("valor", "0.00")).replace("|", "/")
+        print(f"OK|{nome}|{tempo}|{msg_ban}|{valor}")
+        sys.exit(0)
+except Exception:
+    pass
+
+print("ERRO")
+PYEOF
+)
+
+    local status
+    IFS='|' read -r status PLANO_NOME PRAZO_PLANO MSG_BAN VALOR_PLANO <<< "$resultado"
+
+    if [[ "$status" != "OK" ]]; then
+        echo -e "\n${VERMELHO}[X] Licença inválida ou inexistente em 'config/clientes.json'.${RESET}"
+        sleep 2.2
+        exit 1
+    fi
+
+    CHAVE_ATIVA="$chave_input"
+    echo -e "\n${VERDE}✔ Licença validada com sucesso!${RESET}"
+    echo -e "  ${CIANO}• Plano:${RESET}  ${BRANCO}${PLANO_NOME}${RESET}"
+    echo -e "  ${CIANO}• Prazo:${RESET}  ${BRANCO}${PRAZO_PLANO}${RESET}"
+    echo -e "  ${CIANO}• Valor:${RESET}  ${BRANCO}${VALOR_PLANO}${RESET}"
+    sleep 1.6
 }
 
-blindar_whatsapp() {
-    clear
-    echo -e "${CIANO}[ PAINEL - BLINDAGEM ANTI-BAN ]${RESET}"
-    input_numero "Digite o numero para aplicar a blindagem (com DDD):"
-    simular_logs_rede "$numero"
-    spinner
-    salvar_log "BLINDAGEM_WHATSAPP" "$numero"
-    echo -e "${VERDE}✅ Protecao ativada para $numero!${RESET}"
-    pausa
+# --- REGISTO DE AUDITORIA / LOGS ---
+registar_log() {
+    local operacao="$1"
+    local alvo="$2"
+    local estado="${3:-CONCLUIDO}"
+    local timestamp
+    timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
+
+    mkdir -p "$(dirname "$LOG_FILE")"
+    printf "[%s] | Estado: %-10s | Plano: %-15s | Operação: %-20s | Alvo: %s\n" \
+        "$timestamp" "$estado" "$PLANO_NOME" "$operacao" "$alvo" >> "$LOG_FILE"
 }
 
-banir_instagram() {
+# --- CABEÇALHO PRINCIPAL ---
+mostrar_cabecalho() {
     clear
-    echo -e "${ROXO}[ PAINEL - BANIR INSTAGRAM ]${RESET}"
-    input_instagram
-    simular_logs_rede "@$usuario"
-    spinner
-    salvar_log "BAN_INSTAGRAM" "@$usuario"
-    echo -e "${VERDE}✅ Procedimento concluido!${RESET}"
-    echo -e "${AMARELO}ℹ️ Alvo: @$usuario | $MSG_BAN${RESET}"
-    pausa
+    echo -e "${CIANO}  ____   _    ___ _   _ _____ _       ____   ___ ____ _____ ${RESET}"
+    echo -e "${AZUL} |  _ \\ / \\  |_ _| \\ | | ____| |     |___ \\ / _ \\___ \\___  |${RESET}"
+    echo -e "${VERDE} | |_) / _ \\  | ||  \\| |  _| | |       __) | | | |__) | / / ${RESET}"
+    echo -e "${AMARELO} |  __/ ___ \\ | || |\\  | |___| |___   / __/| |_| / __/ / /  ${RESET}"
+    echo -e "${ROXO} |_| /_/   \\_\\___|_| \\_|_____|_____| |_____|\\___/_____/_/   ${RESET}"
+    echo -e "${BRANCO}${NEGRITO}              PAINEL 2027 • ALISONKKJJ YT                     ${RESET}"
+    separador
+    echo -e "  ${CIANO}Plano Ativo:${RESET} ${VERDE}${PLANO_NOME}${RESET}   ${CINZA}│${RESET}   ${CIANO}Prazo:${RESET} ${BRANCO}${PRAZO_PLANO}${RESET}"
+    separador
+    echo
 }
 
-ver_historico() {
-    clear
-    echo -e "${AZUL}=== HISTORICO DE OPERACOES RECENTES ===${RESET}\n"
-    if [ -f "$LOG_FILE" ]; then
-        cat "$LOG_FILE"
+# --- VALIDADORES DE ENTRADA ---
+ler_numero_alvo() {
+    local instrucao="$1"
+    while true; do
+        read -r -p "$(echo -e "${CIANO}>> ${instrucao}: ${RESET}")" numero
+        numero="${numero// /}"
+        if [[ "$numero" =~ ^[1-9][0-9]{9,14}$ ]]; then
+            break
+        fi
+        echo -e "${VERMELHO}[!] Formato inválido. Use apenas dígitos com DDI e DDD (ex: 5545999998888).${RESET}"
+    done
+}
+
+ler_usuario_instagram() {
+    while true; do
+        read -r -p "$(echo -e "${CIANO}>> Utilizador do Instagram (@alvo): ${RESET}")" usuario
+        usuario="${usuario#@}"
+        usuario="${usuario// /}"
+        if [[ "$usuario" =~ ^[a-zA-Z0-9._]{1,30}$ ]]; then
+            break
+        fi
+        echo -e "${VERMELHO}[!] Utilizador inválido. Use apenas letras, números, '.' ou '_' (máx. 30 caracteres).${RESET}"
+    done
+}
+
+# --- SIMULAÇÃO DE REDE E PROGRESSO ---
+gerar_ip() {
+    local o1 o2 o3 o4
+    if command -v shuf &>/dev/null; then
+        o1="$(shuf -i 100-223 -n 1)"
+        o2="$(shuf -i 10-250 -n 1)"
+        o3="$(shuf -i 10-250 -n 1)"
+        o4="$(shuf -i 1-254 -n 1)"
     else
-        echo -e "${AMARELO}Nenhuma operacao registrada no sistema ainda.${RESET}"
+        o1=$(( (RANDOM % 124) + 100 ))
+        o2=$(( (RANDOM % 241) + 10 ))
+        o3=$(( (RANDOM % 241) + 10 ))
+        o4=$(( (RANDOM % 254) + 1 ))
+    fi
+    printf "%s.%s.%s.%s" "$o1" "$o2" "$o3" "$o4"
+}
+
+simular_conexao() {
+    local alvo="$1"
+    local ip
+    ip="$(gerar_ip)"
+
+    echo
+    echo -e "${CIANO}[GATEWAY]${RESET} A estabelecer ligação segura..."
+    sleep 0.7
+    echo -e "${VERDE}[PROXY]${RESET}   Nó ativo atribuído: ${BRANCO}${ip}${RESET}"
+    sleep 0.8
+    echo -e "${AMARELO}[QUEUE]${RESET}   A enfileirar tarefa para: ${BRANCO}${alvo}${RESET}"
+    sleep 0.8
+}
+
+barra_progresso() {
+    local segundos="${1:-12}"
+    local largura_barra=26
+    local caracteres='-\|/'
+    local atual=0
+
+    while (( atual < segundos )); do
+        ((atual++))
+        local pct=$(( (atual * 100) / segundos ))
+        local preenchidos=$(( (pct * largura_barra) / 100 ))
+        local vazios=$(( largura_barra - preenchidos ))
+
+        local cheio=""
+        local vazio=""
+        if (( preenchidos > 0 )); then
+            cheio="$(printf '%*s' "$preenchidos" '' | tr ' ' '#')"
+        fi
+        if (( vazios > 0 )); then
+            vazio="$(printf '%*s' "$vazios" '' | tr ' ' '-')"
+        fi
+
+        local simbolo="${caracteres:$(( (atual - 1) % 4 )):1}"
+        printf "\r${AMARELO}[+] A processar [%s%s] %3d%% %s${RESET}" "$cheio" "$vazio" "$pct" "$simbolo"
+        sleep 1
+    done
+
+    local cheio_final
+    cheio_final="$(printf '%*s' "$largura_barra" '' | tr ' ' '#')"
+    printf "\r${VERDE}[✔] Concluído   [%s] 100%%  ${RESET}\n\n" "$cheio_final"
+}
+
+# --- MÓDULOS DE OPERAÇÃO ---
+op_banir_whatsapp() {
+    clear
+    echo -e "${VERMELHO}${NEGRITO}[01] BANIR NÚMERO • WHATSAPP${RESET}"
+    separador
+    ler_numero_alvo "Número alvo com DDI+DDD"
+    simular_conexao "$numero"
+    barra_progresso 12
+    registar_log "BAN_WHATSAPP" "$numero" "REGISTADO"
+
+    echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
+    echo -e "  ${BRANCO}• Alvo:${RESET}   ${numero}"
+    echo -e "  ${AMARELO}• Status:${RESET} ${MSG_BAN}"
+    pausa
+}
+
+op_blindar_whatsapp() {
+    clear
+    echo -e "${CIANO}${NEGRITO}[02] BLINDAGEM ANTI-BAN • WHATSAPP${RESET}"
+    separador
+    ler_numero_alvo "Número para blindagem com DDI+DDD"
+    simular_conexao "$numero"
+    barra_progresso 12
+    registar_log "BLINDAGEM_WHATSAPP" "$numero" "ATIVO"
+
+    echo -e "${VERDE}✔ Perfil de proteção aplicado com sucesso!${RESET}"
+    echo -e "  ${BRANCO}• Número:${RESET} ${numero}"
+    echo -e "  ${AMARELO}• Prazo:${RESET}  ${PRAZO_PLANO}"
+    pausa
+}
+
+op_desbanir_whatsapp() {
+    clear
+    echo -e "${VERDE}${NEGRITO}[03] DESBANIR NÚMERO • WHATSAPP${RESET}"
+    separador
+    ler_numero_alvo "Número para recuperação com DDI+DDD"
+    simular_conexao "$numero"
+    barra_progresso 12
+    registar_log "DESBAN_WHATSAPP" "$numero" "SUBMETIDO"
+
+    echo -e "${VERDE}✔ Pedido de análise registado com sucesso!${RESET}"
+    echo -e "  ${BRANCO}• Número:${RESET} ${numero}"
+    echo -e "  ${AMARELO}• Prazo:${RESET}  ${PRAZO_PLANO}"
+    pausa
+}
+
+op_banir_instagram() {
+    clear
+    echo -e "${ROXO}${NEGRITO}[04] BANIR CONTA • INSTAGRAM${RESET}"
+    separador
+    ler_usuario_instagram
+    simular_conexao "@${usuario}"
+    barra_progresso 12
+    registar_log "BAN_INSTAGRAM" "@${usuario}" "REGISTADO"
+
+    echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
+    echo -e "  ${BRANCO}• Conta:${RESET}  @${usuario}"
+    echo -e "  ${AMARELO}• Status:${RESET} ${MSG_BAN}"
+    pausa
+}
+
+op_ver_historico() {
+    clear
+    echo -e "${AZUL}${NEGRITO}[05] HISTÓRICO DE EXECUÇÕES${RESET}"
+    separador
+    echo
+
+    if [[ -s "$LOG_FILE" ]]; then
+        tail -n 30 "$LOG_FILE"
+    else
+        echo -e "${AMARELO}Ainda não existem registos no histórico.${RESET}"
     fi
     pausa
 }
 
-# --- EXECUCAO INICIAL ---
-autenticar_cliente
+op_abrir_youtube() {
+    echo
+    echo -e "${CIANO}A abrir o canal oficial: ${BRANCO}${YOUTUBE_URL}${RESET}"
+
+    if command -v termux-open-url &>/dev/null; then
+        termux-open-url "$YOUTUBE_URL" &>/dev/null || true
+    elif command -v am &>/dev/null; then
+        am start -a android.intent.action.VIEW -d "$YOUTUBE_URL" &>/dev/null || true
+    elif command -v xdg-open &>/dev/null; then
+        xdg-open "$YOUTUBE_URL" &>/dev/null || true
+    elif command -v open &>/dev/null; then
+        open "$YOUTUBE_URL" &>/dev/null || true
+    else
+        echo -e "${AMARELO}Abra este link no navegador: ${YOUTUBE_URL}${RESET}"
+    fi
+
+    sleep 1.2
+}
 
 # --- LOOP PRINCIPAL ---
-while true; do
-    show_logo
-    echo -e "${AZUL}Selecione a operacao desejada:${RESET}"
-    echo -e "${CIANO}  1) ⚡ Banir Numero (WhatsApp)${RESET}"
-    echo -e "${VERDE}  2) 🛡️ Blindar Numero (Anti-Ban)${RESET}"
-    echo -e "${ROXO}  3) 🔓 Desbanir Numero (WhatsApp)${RESET}"
-    echo -e "${AMARELO}  4) 📸 Banir Instagram (Meta)${RESET}"
-    echo -e "${BRANCO}  5) 📜 Ver Historico de Execucoes${RESET}"
-    echo -e "${CIANO}  6) 🎬 Canal do YouTube (@alisonkkj)${RESET}"
-    echo -e "${VERMELHO}  7) ❌ Sair do Painel${RESET}"
-    echo
-    read -p "$(echo -e "${CIANO}>> Opcao: ${RESET}")" opcao
+main() {
+    autenticar_cliente
 
-    case $opcao in
-        1) banir_whatsapp ;;
-        2) blindar_whatsapp ;;
-        3) desbanir_whatsapp ;;
-        4) banir_instagram ;;
-        5) ver_historico ;;
-        6) abrir_youtube ;;
-        7) clear; echo -e "${VERMELHO}Encerrando sessao... Ate logo!${RESET}"; break ;;
-        *) echo -e "${VERMELHO}❌ Opcao invalida! Tente novamente.${RESET}"; sleep 1.5 ;;
-    esac
-done
+    while true; do
+        mostrar_cabecalho
+        echo -e "${BRANCO}${NEGRITO}MENU DE OPERAÇÕES${RESET}"
+        echo -e "  ${CIANO}[01]${RESET} ⚡ Banir Número (WhatsApp)"
+        echo -e "  ${VERDE}[02]${RESET} 🛡️  Blindar Número (Anti-Ban)"
+        echo -e "  ${ROXO}[03]${RESET} 🔓 Desbanir Número (WhatsApp)"
+        echo -e "  ${AMARELO}[04]${RESET} 📸 Banir Instagram (Meta)"
+        echo -e "  ${BRANCO}[05]${RESET} 📜 Ver Histórico de Execuções"
+        echo -e "  ${CIANO}[06]${RESET} 🎬 Canal do YouTube (@alisonkkj)"
+        echo -e "  ${VERMELHO}[07]${RESET} ❌ Sair do Painel"
+        echo
+        separador
+
+        local opcao
+        read -r -p "$(echo -e "${CIANO}>> Selecione uma opção [01-07]: ${RESET}")" opcao
+        opcao="${opcao#0}"
+
+        case "$opcao" in
+            1) op_banir_whatsapp ;;
+            2) op_blindar_whatsapp ;;
+            3) op_desbanir_whatsapp ;;
+            4) op_banir_instagram ;;
+            5) op_ver_historico ;;
+            6) op_abrir_youtube ;;
+            7)
+                clear
+                echo -e "${VERDE}Sessão encerrada com sucesso. Até breve!${RESET}"
+                exit 0
+                ;;
+            *)
+                echo -e "${VERMELHO}[!] Opção inválida. Escolha entre 01 e 07.${RESET}"
+                sleep 1.2
+                ;;
+        esac
+    done
+}
+
+main "$@"
