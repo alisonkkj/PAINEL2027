@@ -32,6 +32,7 @@ PRAZO_PLANO=""
 MSG_BAN=""
 VALOR_PLANO=""
 CHAVE_ATIVA=""
+ULTIMO_IP=""
 
 encerrar_limpo() {
     printf "${RESET}\n"
@@ -282,21 +283,20 @@ gerar_ip() {
 
 _conexao() {
     local alvo="$1"
-    local ip
-    ip="$(gerar_ip)"
+    ULTIMO_IP="$(gerar_ip)"
 
     echo
     echo -e "${CIANO}[GATEWAY]${RESET} A estabelecer ligação segura..."
     sleep 1.2
-    echo -e "${VERDE}[PROXY]${RESET}   Nó ativo atribuído: ${BRANCO}${ip}${RESET}"
+    echo -e "${VERDE}[PROXY]${RESET}   Nó ativo atribuído: ${BRANCO}${ULTIMO_IP}${RESET}"
     sleep 1.4
     echo -e "${AMARELO}[QUEUE]${RESET}   A enfileirar tarefa para: ${BRANCO}${alvo}${RESET}"
     sleep 1.4
 }
 
 sortear_duracao_segundos() {
-    local min_seg="${1:-60}"
-    local max_seg="${2:-80}"
+    local min_seg="${1:-70}"
+    local max_seg="${2:-90}"
     if command -v shuf &>/dev/null; then
         shuf -i "${min_seg}-${max_seg}" -n 1
     else
@@ -307,8 +307,12 @@ sortear_duracao_segundos() {
 
 barra_progresso() {
     local passos="${1:-160}"
+    local msg_fase1="${2:-Validando rota e sessão...}"
+    local msg_fase2="${3:-Sincronizando payload...}"
+    local msg_fase3="${4:-Finalizando confirmação...}"
+
     local duracao_alvo
-    duracao_alvo="$(sortear_duracao_segundos 70 80 90)"
+    duracao_alvo="$(sortear_duracao_segundos 70 90)"
     local intervalo
     intervalo="$(awk -v d="$duracao_alvo" -v p="$passos" 'BEGIN { printf "%.4f", d / p }')"
 
@@ -322,13 +326,13 @@ barra_progresso() {
         local preenchidos=$(( (pct * largura_barra) / 100 ))
         local vazios=$(( largura_barra - preenchidos ))
 
-        local etapa="Inicializando..."
+        local etapa="$msg_fase1"
         if (( pct < 35 )); then
-            etapa="Validando rota e sessão..."
+            etapa="$msg_fase1"
         elif (( pct < 75 )); then
-            etapa="Sincronizando payload..."
+            etapa="$msg_fase2"
         else
-            etapa="Finalizando confirmação..."
+            etapa="$msg_fase3"
         fi
 
         local cheio=""
@@ -357,7 +361,10 @@ op_banir_whatsapp() {
     separador
     ler_numero_alvo "Número alvo com DDD"
     _conexao "$numero"
-    barra_progresso 160
+    barra_progresso 160 \
+        "Enviando denúncias para o número ${numero}..." \
+        "Denunciando IP ${ULTIMO_IP} vinculado ao alvo..." \
+        "Registrando lotes de denúncia para ${numero}..."
     registar_log "BAN_WHATSAPP" "$numero" "REGISTADO"
 
     echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
@@ -372,7 +379,10 @@ op_blindar_whatsapp() {
     separador
     ler_numero_alvo "Número para blindagem com DDD"
     _conexao "$numero"
-    barra_progresso 160
+    barra_progresso 160 \
+        "Aplicando regras de proteção ao número ${numero}..." \
+        "Protegendo rota e IP ${ULTIMO_IP} do número..." \
+        "Confirmando blindagem ativa para ${numero}..."
     registar_log "BLINDAGEM_WHATSAPP" "$numero" "ATIVO"
 
     echo -e "${VERDE}✔ Perfil de proteção aplicado com sucesso!${RESET}"
@@ -387,7 +397,11 @@ op_desbanir_whatsapp() {
     separador
     ler_numero_alvo "Número para recuperação com DDD"
     _conexao "$numero"
-    barra_progresso 160
+    barra_progresso 160 \
+        "Enviando solicitação de análise do número ${numero}..." \
+        "Verificando registro e IP ${ULTIMO_IP} do número..." \
+        "Finalizando envio de recuperação para ${numero}..."
+          "limpando ip do ${numero}..."
     registar_log "DESBAN_WHATSAPP" "$numero" "SUBMETIDO"
 
     echo -e "${VERDE}✔ Pedido de análise registado com sucesso!${RESET}"
@@ -402,7 +416,10 @@ op_banir_instagram() {
     separador
     ler_usuario_instagram
     _conexao "@${usuario}"
-    barra_progresso 160
+    barra_progresso 160 \
+        "Enviando denúncias para o perfil @${usuario}..." \
+        "Denunciando IP ${ULTIMO_IP} associado a @${usuario}..." \
+        "Concluindo disparos de denúncia para @${usuario}..."
     registar_log "BAN_INSTAGRAM" "@${usuario}" "REGISTADO"
 
     echo -e "${VERDE}✔ Operação registada com sucesso!${RESET}"
