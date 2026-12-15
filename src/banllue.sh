@@ -3,7 +3,7 @@
 # ==============================================================================
 # PAINEL 2027 • ALISONKKJ YT
 # BAN PRO - EDITION 2027
-# Autor: ALISONKKJJ YT (@alisonkkj)
+# Autor: ALISONKKJ YT (@alisonkkj)
 # ==============================================================================
 
 set -o nounset
@@ -112,7 +112,7 @@ tela_boot() {
     clear
     linha_topo
     echo -e "${CIANO}║${RESET} ${BRANCO}${NEGRITO}               PAINEL 2027 • ALISONKKJJ YT                    ${RESET}${CIANO}║${RESET}"
-    echo -e "${CIANO}║${RESET} ${CINZA}        BANWHATS PRO • ELITE EDITION V5.5 • CORE ENGINE       ${RESET}${CIANO}║${RESET}"
+    echo -e "${CIANO}║${RESET} ${CINZA}        PAINEL PRO • ELITE EDITION  •        ${RESET}${CIANO}║${RESET}"
     linha_base
     echo
 
@@ -249,7 +249,7 @@ ler_numero_alvo() {
         if [[ "$numero" =~ ^[1-9][0-9]{9,14}$ ]]; then
             break
         fi
-        echo -e "${VERMELHO}[!] Formato inválido. Use apenas dígitos com DDI e DDD (ex: 5545999998888).${RESET}"
+        echo -e "${VERMELHO}[!] Formato inválido. Use apenas dígitos com DDD (ex: 5545999998888).${RESET}"
     done
 }
 
@@ -282,7 +282,7 @@ gerar_ip() {
     printf "%s.%s.%s.%s" "$o1" "$o2" "$o3" "$o4"
 }
 
-simular_conexao() {
+_conexao() {
     local alvo="$1"
     local ip
     ip="$(gerar_ip)"
@@ -343,8 +343,8 @@ op_banir_whatsapp() {
     clear
     echo -e "${VERMELHO}${NEGRITO}[01] BANIR NÚMERO • WHATSAPP${RESET}"
     separador
-    ler_numero_alvo "Número alvo com DDI+DDD"
-    simular_conexao "$numero"
+    ler_numero_alvo "Número alvo com DDD"
+    _conexao "$numero"
     barra_progresso 80 0.12
     registar_log "BAN_WHATSAPP" "$numero" "REGISTADO"
 
@@ -358,8 +358,8 @@ op_blindar_whatsapp() {
     clear
     echo -e "${CIANO}${NEGRITO}[02] BLINDAGEM ANTI-BAN • WHATSAPP${RESET}"
     separador
-    ler_numero_alvo "Número para blindagem com DDI+DDD"
-    simular_conexao "$numero"
+    ler_numero_alvo "Número para blindagem com DDD"
+    _conexao "$numero"
     barra_progresso 80 0.12
     registar_log "BLINDAGEM_WHATSAPP" "$numero" "ATIVO"
 
@@ -373,8 +373,8 @@ op_desbanir_whatsapp() {
     clear
     echo -e "${VERDE}${NEGRITO}[03] DESBANIR NÚMERO • WHATSAPP${RESET}"
     separador
-    ler_numero_alvo "Número para recuperação com DDI+DDD"
-    simular_conexao "$numero"
+    ler_numero_alvo "Número para recuperação com DDD"
+    _conexao "$numero"
     barra_progresso 80 0.12
     registar_log "DESBAN_WHATSAPP" "$numero" "SUBMETIDO"
 
@@ -389,7 +389,7 @@ op_banir_instagram() {
     echo -e "${ROXO}${NEGRITO}[04] BANIR CONTA • INSTAGRAM${RESET}"
     separador
     ler_usuario_instagram
-    simular_conexao "@${usuario}"
+    _conexao "@${usuario}"
     barra_progresso 80 0.12
     registar_log "BAN_INSTAGRAM" "@${usuario}" "REGISTADO"
 
@@ -415,18 +415,18 @@ op_ver_historico() {
 
 op_abrir_youtube() {
     echo
-    echo -e "${CIANO}A abrir o canal oficial: ${BRANCO}${YOUTUBE_URL}${RESET}"
+    echo -e "${CIANO}A abrir o canal oficial: ${BRANCO}$https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd{RESET}"
 
     if command -v termux-open-url &>/dev/null; then
-        termux-open-url "$YOUTUBE_URL" &>/dev/null || true
+        termux-open-url "https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd" &>/dev/null || true
     elif command -v am &>/dev/null; then
-        am start -a android.intent.action.VIEW -d "$YOUTUBE_URL" &>/dev/null || true
+        am start -a android.intent.action.VIEW -d "https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd" &>/dev/null || true
     elif command -v xdg-open &>/dev/null; then
-        xdg-open "$YOUTUBE_URL" &>/dev/null || true
+        xdg-open "https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd" &>/dev/null || true
     elif command -v open &>/dev/null; then
-        open "$YOUTUBE_URL" &>/dev/null || true
+        open "https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd" &>/dev/null || true
     else
-        echo -e "${AMARELO}Abra este link no navegador: ${YOUTUBE_URL}${RESET}"
+        echo -e "${AMARELO}Abra este link no navegador:https://youtube.com/@alisonkkj?si=t1-FwtbPT4WmqyCd{RESET}"
     fi
 
     sleep 1.2
